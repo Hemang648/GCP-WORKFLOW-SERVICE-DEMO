@@ -1,0 +1,42 @@
+main:
+  steps:
+    - init:
+        assign:
+          - project_id: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - dataset_id: "workflow_usage"
+          - table_id: "netflix_workflow"
+          - gcs_uri: "gs://dataproc_start_storage/netflix_titles.csv"
+          - location: "US"   # match your dataset/bucket region, e.g. "asia-south1"
+
+    - load_csv_to_bigquery:
+        call: googleapis.bigquery.v2.jobs.insert
+        args:
+          projectId: ${project_id}
+          body:
+            jobReference:
+              location: ${location}
+            configuration:
+              load:
+                sourceUris:
+                  - ${gcs_uri}
+                destinationTable:
+                  projectId: ${project_id}
+                  datasetId: ${dataset_id}
+                  tableId: ${table_id}
+                sourceFormat: "CSV"
+                skipLeadingRows: 1
+                autodetect: true
+                allowQuotedNewlines: true
+                writeDisposition: "WRITE_TRUNCATE"  # use WRITE_APPEND to add rows
+        result: load_job
+
+    - check_for_errors:
+        switch:
+          - condition: ${"errorResult" in load_job.status}
+            raise: ${load_job.status.errorResult}
+
+    - return_summary:
+        return:
+          state: ${load_job.status.state}
+          rows_loaded: ${load_job.statistics.load.outputRows}
+          destination: ${project_id + "." + dataset_id + "." + table_id}
