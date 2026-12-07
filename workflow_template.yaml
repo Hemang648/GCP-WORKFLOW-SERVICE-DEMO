@@ -3,9 +3,9 @@ main:
     - init:
         assign:
           - project_id: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
-          - dataset_id: "workflow_usage"
-          - table_id: "netflix_workflow"
-          - gcs_uri: "gs://dataproc_start_storage/netflix_titles.csv"
+          - dataset_id: "dataset_name"
+          - table_id: "table_name"
+          - gcs_uri: "gs://your-bucket-name/path/to/file.csv"     # Put the bucket address of the file here
           - location: "asia-south1"   # match your dataset/bucket region
 
     - load_csv_to_bigquery:
